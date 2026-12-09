@@ -22,7 +22,7 @@ We invite everyone who shares this mission to use and contribute to Opengrep.
 
 By working together, we can pool resources, OCaml development power, and expertise to advance static code analysis further and faster.
 
-This is why a consortium of organizations in the application security space, including [Aikido Security](https://www.aikido.dev/), [Amplify](https://amplify.security/), [Endor Labs](https://www.endorlabs.com/), [Kodem](https://www.kodemsecurity.com/), [Orca Security](https://orca.security/), and others have united behind Opengrep. 
+This is why a consortium of organizations in the product security space, including [Aikido Security](https://www.aikido.dev/) (primary sponsor), [Amplify](https://amplify.security/), [Endor Labs](https://www.endorlabs.com/), [Kodem](https://www.kodemsecurity.com/), [Orca Security](https://orca.security/), and others have united behind Opengrep. 
 
 There is a full-time developer team building Opengrep. Each organization contributes resources or OCaml development power to build the Opengrep engine for the benefit and free use of all. The parties remain committed to keeping Opengrep free and open-source, safeguarding its open future for the whole community.
 
