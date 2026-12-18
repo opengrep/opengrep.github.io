@@ -91,6 +91,7 @@
 <li><a href="max-memory.html">--max-memory</a></li>
 <li><a href="max-target-bytes.html">--max-target-bytes</a></li>
 <li><a href="no-progress-bar.html">--no-progress-bar</a></li>
+<li><a href="no-taint-liveness.html">--no-taint-liveness</a></li>
 <li><a href="opengrep-ignore-pattern.html">--opengrep-ignore-pattern</a></li>
 <li><a href="optimizations.html">--optimizations</a></li>
 <li><a href="output.html">--output</a></li>
@@ -262,7 +263,7 @@
 <div><dt>See also</dt><dd><a href="exclude.html"><code>--exclude</code></a>, <a href="use-git-ignore.html"><code>--use-git-ignore</code></a>, <a href="project-root.html"><code>--project-root</code></a></dd></div>
 </dl>
 <p>Opengrep skips the paths that the <code>.semgrepignore</code> files of the project exclude: the file at the project root, and the files in its subdirectories, each of which applies to the paths under its own directory. This flag reads the files named FILENAME instead.</p>
-<p>The files follow the rules of <code>.gitignore</code> files: they are read from the project root down, the last pattern that matches a path decides, and a negated pattern, such as <code>!src/main.py</code>, does not bring back a file under an excluded directory. A line that is not a valid pattern is ignored, with a warning that names the file and the line.</p>
+<p>The files follow the rules of <code>.gitignore</code> files: they are read from the project root down, the last pattern that matches a path decides, and a negated pattern, such as <code>!src/main.py</code>, does not bring back a file under an excluded directory. A line that is not a valid pattern is ignored, with a warning that names the file and the line. An ignore file that is a symbolic link is not read, wherever it points, and Opengrep warns that it is not a regular file.</p>
 <p>When the project has no such file, a built-in list applies, which skips directories such as <code>node_modules/</code>, <code>vendor/</code>, <code>build/</code>, <code>test/</code> and <code>tests/</code>. In a git project, the list does not skip a directory named as a target: <code>opengrep scan build</code> scans <code>build/</code>. The project root is set by <a href="project-root.html"><code>--project-root</code></a>.</p>
 <h2 id="examples"><a class="hash" href="#examples" aria-hidden="true" tabindex="-1">##</a> Examples</h2>
 <h3 id="an-ignore-list-under-another-name"><a class="hash" href="#an-ignore-list-under-another-name" aria-hidden="true" tabindex="-1">###</a> An ignore list under another name</h3>
@@ -276,6 +277,20 @@ opengrep scan -q --config rule.yaml --files-with-matches --semgrepignore-filenam
 mystuff/m.py
 src/a.py
 <span class="p">$ </span><span class="cmd">opengrep scan -q --config rule.yaml --files-with-matches --semgrepignore-filename .myignore .</span>
+src/a.py</code></pre></div>
+<h3 id="an-ignore-file-that-is-a-symbolic-link"><a class="hash" href="#an-ignore-file-that-is-a-symbolic-link" aria-hidden="true" tabindex="-1">###</a> An ignore file that is a symbolic link</h3>
+<div class="file"><div class="file-head">rule.yaml</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line"><span class="k">rules</span>:</span><span class="line">  - <span class="k">id</span>: find-eval</span><span class="line">    <span class="k">pattern</span>: eval(<span class="mv">...</span>)</span><span class="line">    <span class="k">message</span>: found eval</span><span class="line">    <span class="k">languages</span>: [python]</span><span class="line">    <span class="k">severity</span>: WARNING</span></code></pre></div>
+<div class="file"><div class="file-head">src/a.py</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line">eval(1)</span></code></pre></div>
+<div class="file"><div class="file-head">generated/g.py</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line">eval(2)</span></code></pre></div>
+<div class="file"><div class="file-head">shared.ignore</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line">generated/</span></code></pre></div>
+<div class="file console"><div class="file-head">Command and result</div><button class="copy" type="button" data-copy="ln -s shared.ignore .semgrepignore
+opengrep scan --config rule.yaml . 2&gt;&amp;1 | grep &#x27;regular file&#x27;
+opengrep scan -q --config rule.yaml --files-with-matches .
+">copy</button><pre class="out"><code><span class="p">$ </span><span class="cmd">ln -s shared.ignore .semgrepignore</span>
+<span class="p">$ </span><span class="cmd">opengrep scan --config rule.yaml . 2&gt;&amp;1 | grep <span class="s">&#x27;regular file&#x27;</span></span>
+warning  Ignoring the file &#x27;./.semgrepignore&#x27;: not a regular file
+<span class="p">$ </span><span class="cmd">opengrep scan -q --config rule.yaml --files-with-matches .</span>
+generated/g.py
 src/a.py</code></pre></div>
     </main>
   </div>
