@@ -91,6 +91,7 @@
 <li><a href="../flags/max-memory.html">--max-memory</a></li>
 <li><a href="../flags/max-target-bytes.html">--max-target-bytes</a></li>
 <li><a href="../flags/no-progress-bar.html">--no-progress-bar</a></li>
+<li><a href="../flags/no-taint-liveness.html">--no-taint-liveness</a></li>
 <li><a href="../flags/opengrep-ignore-pattern.html">--opengrep-ignore-pattern</a></li>
 <li><a href="../flags/optimizations.html">--optimizations</a></li>
 <li><a href="../flags/output.html">--output</a></li>
@@ -261,6 +262,7 @@
 <div><dt>See also</dt><dd><a href="HTTP_PROXY.html"><code>HTTP_PROXY</code></a>, <a href="HTTPS_PROXY.html"><code>HTTPS_PROXY</code></a></dd></div>
 </dl>
 <p>The proxy for all downloads that Opengrep makes, over <code>http</code> and <code>https</code>. <a href="HTTPS_PROXY.html"><code>HTTPS_PROXY</code></a> and <a href="HTTP_PROXY.html"><code>HTTP_PROXY</code></a> take precedence for their own scheme, and the hosts listed in <a href="NO_PROXY.html"><code>NO_PROXY</code></a> are reached directly.</p>
+<p>When <code>HTTPS_PROXY</code> is not set, the user and password of the URL are sent to the proxy on the tunnel of an <code>https</code> download, as with <code>HTTPS_PROXY</code>. A value without a scheme is read as an <code>http://</code> URL.</p>
 <p>The lowercase <code>all_proxy</code> is also read; when both are set, <code>ALL_PROXY</code> takes precedence. The variable has no <code>OPENGREP_</code> form.</p>
 <h2 id="examples"><a class="hash" href="#examples" aria-hidden="true" tabindex="-1">##</a> Examples</h2>
 <h3 id="both-schemes-through-one-proxy"><a class="hash" href="#both-schemes-through-one-proxy" aria-hidden="true" tabindex="-1">###</a> Both schemes through one proxy</h3>

@@ -91,6 +91,7 @@
 <li><a href="../flags/max-memory.html">--max-memory</a></li>
 <li><a href="../flags/max-target-bytes.html">--max-target-bytes</a></li>
 <li><a href="../flags/no-progress-bar.html">--no-progress-bar</a></li>
+<li><a href="../flags/no-taint-liveness.html">--no-taint-liveness</a></li>
 <li><a href="../flags/opengrep-ignore-pattern.html">--opengrep-ignore-pattern</a></li>
 <li><a href="../flags/optimizations.html">--optimizations</a></li>
 <li><a href="../flags/output.html">--output</a></li>
@@ -262,7 +263,7 @@
 </dl>
 <p>By default, a <a href="../rule-syntax/taint-mode.html">taint rule</a> analyzes each function on its own. Taint passed as an argument to another function is not followed into that function. With <code>taint_intrafile: true</code>, Opengrep computes a summary of each function in the file, recording how taint flows from its parameters to its result and to sinks. It applies these summaries at call sites. The finding is reported at the sink, inside the called function.</p>
 <p>The flag <code>--taint-intrafile</code> turns this on for every taint rule of the scan. The option can turn it on for one rule, but it cannot turn off the flag. With <a href="../flags/enable-interfile.html"><code>--enable-interfile</code></a>, a rule that sets <a href="taint_interfile.html"><code>taint_interfile</code></a> is analyzed this way as well.</p>
-<p>The supported languages are Apex, C, C++, C#, Clojure, Dart, Elixir, Go, Java, JavaScript, Julia, Kotlin, Lua, Python, Ruby, Rust, Scala, Swift, TypeScript and Visual Basic. For other languages, Opengrep logs a warning and analyzes each function on its own.</p>
+<p>The analysis is fully supported in Apex, C, C++, C#, Clojure, Crystal, Dart, Elixir, Go, Java, JavaScript, Julia, Kotlin, Lua, PHP, Python, Ruby, Rust, Scala, Swift, TypeScript and Visual Basic. In other languages it runs, but the call graph may miss calls, and Opengrep logs a warning that the results may be incomplete.</p>
 <h2 id="examples"><a class="hash" href="#examples" aria-hidden="true" tabindex="-1">##</a> Examples</h2>
 <h3 id="taint-through-a-helper-function"><a class="hash" href="#taint-through-a-helper-function" aria-hidden="true" tabindex="-1">###</a> Taint through a helper function</h3>
 <div class="file"><div class="file-head">user-input-to-system.yaml</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line"><span class="k">rules</span>:</span><span class="line">  - <span class="k">id</span>: user-input-to-system</span><span class="line">    <span class="k">mode</span>: taint</span><span class="line">    <span class="k">pattern-sources</span>:</span><span class="line">      - <span class="k">pattern</span>: input(<span class="mv">...</span>)</span><span class="line">    <span class="k">pattern-sinks</span>:</span><span class="line">      - <span class="k">pattern</span>: os.system(<span class="mv">...</span>)</span><span class="line">    <span class="k">message</span>: user input reaches os.system</span><span class="line">    <span class="k">languages</span>: [python]</span><span class="line">    <span class="k">severity</span>: ERROR</span><span class="line">    <span class="k">options</span>:</span><span class="line">      <span class="k">taint_intrafile</span>: true</span></code></pre></div>
@@ -285,6 +286,20 @@ app.py
 
 <span class="n">     4:</span><span class="b"> os.system(cmd)</span></code></pre></div>
 <p>The first command prints nothing: without the option or the flag, taint does not follow the call into <code>run</code>, so there is no finding.</p>
+<h3 id="a-language-outside-the-fully-supported-list"><a class="hash" href="#a-language-outside-the-fully-supported-list" aria-hidden="true" tabindex="-1">###</a> A language outside the fully supported list</h3>
+<div class="file"><div class="file-head">rule.yaml</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line"><span class="k">rules</span>:</span><span class="line">  - <span class="k">id</span>: download-to-eval</span><span class="line">    <span class="k">mode</span>: taint</span><span class="line">    <span class="k">options</span>:</span><span class="line">      <span class="k">taint_intrafile</span>: true</span><span class="line">    <span class="k">pattern-sources</span>:</span><span class="line">      - <span class="k">pattern</span>: curl <span class="mv">...</span></span><span class="line">    <span class="k">pattern-sinks</span>:</span><span class="line">      - <span class="k">pattern</span>: eval <span class="mv">...</span></span><span class="line">    <span class="k">message</span>: downloaded data reaches eval</span><span class="line">    <span class="k">languages</span>: [bash]</span><span class="line">    <span class="k">severity</span>: ERROR</span></code></pre></div>
+<div class="file"><div class="file-head">install.sh</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line">run() {</span><span class="line">  eval <span class="s">&quot;$1&quot;</span></span><span class="line">}</span><span class="line"></span><span class="line">script=$(curl -s https://example.com/setup.sh)</span><span class="line">run <span class="s">&quot;$script&quot;</span></span></code></pre></div>
+<div class="file console"><div class="file-head">Command and result</div><button class="copy" type="button" data-copy="opengrep scan --config rule.yaml install.sh 2&gt;&amp;1 &gt;/dev/null | grep &#x27;not fully supported&#x27;
+opengrep scan -q --config rule.yaml install.sh
+">copy</button><pre class="out"><code><span class="p">$ </span><span class="cmd">opengrep scan --config rule.yaml install.sh 2&gt;&amp;1 &gt;/dev/null | grep <span class="s">&#x27;not fully supported&#x27;</span></span>
+warning  cross-function taint analysis (--taint-intrafile) not fully supported for Bash: results may be incomplete
+<span class="p">$ </span><span class="cmd">opengrep scan -q --config rule.yaml install.sh</span>
+install.sh
+
+  <span class="err">error</span>  <span class="rule">download-to-eval</span>
+  downloaded data reaches eval
+
+<span class="n">     2:</span><span class="b"> eval &quot;$1&quot;</span></code></pre></div>
     </main>
   </div>
 

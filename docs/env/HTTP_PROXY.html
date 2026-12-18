@@ -91,6 +91,7 @@
 <li><a href="../flags/max-memory.html">--max-memory</a></li>
 <li><a href="../flags/max-target-bytes.html">--max-target-bytes</a></li>
 <li><a href="../flags/no-progress-bar.html">--no-progress-bar</a></li>
+<li><a href="../flags/no-taint-liveness.html">--no-taint-liveness</a></li>
 <li><a href="../flags/opengrep-ignore-pattern.html">--opengrep-ignore-pattern</a></li>
 <li><a href="../flags/optimizations.html">--optimizations</a></li>
 <li><a href="../flags/output.html">--output</a></li>
@@ -261,6 +262,7 @@
 <div><dt>See also</dt><dd><a href="ALL_PROXY.html"><code>ALL_PROXY</code></a>, <a href="HTTPS_PROXY.html"><code>HTTPS_PROXY</code></a></dd></div>
 </dl>
 <p>The proxy for downloads over plain <code>http</code>, as <a href="HTTPS_PROXY.html"><code>HTTPS_PROXY</code></a> is for <code>https</code>. It does not apply to <code>https</code> downloads, which include the registry and most rule URLs. To send all downloads through a proxy, set both variables, or <a href="ALL_PROXY.html"><code>ALL_PROXY</code></a>.</p>
+<p>A value without a scheme, such as <code>127.0.0.1:3128</code>, is read as <code>http://127.0.0.1:3128</code>.</p>
 <p>The lowercase <code>http_proxy</code> is also read; when both are set, <code>HTTP_PROXY</code> takes precedence. The variable has no <code>OPENGREP_</code> form.</p>
 <h2 id="examples"><a class="hash" href="#examples" aria-hidden="true" tabindex="-1">##</a> Examples</h2>
 <h3 id="which-downloads-it-covers"><a class="hash" href="#which-downloads-it-covers" aria-hidden="true" tabindex="-1">###</a> Which downloads it covers</h3>
