@@ -91,6 +91,7 @@
 <li><a href="../flags/max-memory.html">--max-memory</a></li>
 <li><a href="../flags/max-target-bytes.html">--max-target-bytes</a></li>
 <li><a href="../flags/no-progress-bar.html">--no-progress-bar</a></li>
+<li><a href="../flags/no-taint-liveness.html">--no-taint-liveness</a></li>
 <li><a href="../flags/opengrep-ignore-pattern.html">--opengrep-ignore-pattern</a></li>
 <li><a href="../flags/optimizations.html">--optimizations</a></li>
 <li><a href="../flags/output.html">--output</a></li>
@@ -276,6 +277,7 @@ opengrep test --config RULES [FLAGS] TARGETS...</code></pre></div>
 </tbody>
 </table></div>
 <p>Several rule ids can be given, separated by commas: <code># ruleid: rule-a, rule-b</code>. The test fails when a rule misses a <code>ruleid:</code> line ("missed lines") or reports a line that no <code>ruleid:</code> annotation names ("incorrect lines"). An annotation that names a rule id that the rule file does not define stops the run with a rule id mismatch and status 2. A <code>todoruleid:</code> or <code>todook:</code> line never fails a test, regardless of whether the rule reports it. The <code>deepok:</code>, <code>deepruleid:</code>, <code>prook:</code> and <code>proruleid:</code> prefixes are accepted for compatibility and are ignored.</p>
+<p>A rule file that does not load also fails the run: it is listed after <code class="long">The following config files produced errors:</code>, and the exit status is 1.</p>
 <h2 id="autofix-tests"><a class="hash" href="#autofix-tests" aria-hidden="true" tabindex="-1">##</a> Autofix tests</h2>
 <p>When a target <code>x.py</code> has a file <code>x.fixed.py</code> next to it, <code>opengrep test</code> also applies the fixes of the rules to <code>x.py</code> and checks that the result equals <code>x.fixed.py</code>. The line <code>No tests for fixes found.</code> means that there is no such file.</p>
 <h2 id="exit-status"><a class="hash" href="#exit-status" aria-hidden="true" tabindex="-1">##</a> Exit status</h2>
@@ -294,6 +296,7 @@ opengrep test --config RULES [FLAGS] TARGETS...</code></pre></div>
 <tr><td><a href="../flags/json.html"><code>--json</code></a></td><td>Print the findings as a JSON document.</td></tr>
 <tr><td><a href="../flags/matching-diagnosis.html"><code>--matching-diagnosis</code></a></td><td>Explain why a failing rule test did not match.</td></tr>
 <tr><td><a href="../flags/max-memory.html"><code>--max-memory</code></a></td><td>The memory that the analysis of one file may use before it is abandoned.</td></tr>
+<tr><td><a href="../flags/no-taint-liveness.html"><code>--no-taint-liveness</code></a></td><td>Keep the variables that no later statement reads in the taint environments.</td></tr>
 <tr><td><a href="../flags/opengrep-ignore-pattern.html"><code>--opengrep-ignore-pattern</code></a></td><td>An additional comment prefix that suppresses the findings on a line.</td></tr>
 <tr><td><code>--profile</code></td><td>Listed in <a href="../internal.html#flags">Internal and debugging interfaces</a>.</td></tr>
 <tr><td><a href="../flags/quiet.html"><code>--quiet</code></a></td><td>Print only the findings, and nothing on standard error.</td></tr>
@@ -326,6 +329,17 @@ No tests for fixes found.</code></pre></div>
 
 
 No tests for fixes found.
+exit status: 1</code></pre></div>
+<h3 id="a-rule-file-that-does-not-load"><a class="hash" href="#a-rule-file-that-does-not-load" aria-hidden="true" tabindex="-1">###</a> A rule file that does not load</h3>
+<div class="file"><div class="file-head">rule.yaml</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line"><span class="k">rules</span>:</span><span class="line">  - <span class="k">id</span>: find-eval</span><span class="line">    <span class="k">pattern</span>: eval(<span class="mv">...</span>)</span><span class="line">    <span class="k">message</span>: found eval</span><span class="line">    <span class="k">languages</span>: [python]</span><span class="line">    <span class="k">severity</span>: WARNING</span><span class="line">    <span class="k">severity</span>: ERROR</span></code></pre></div>
+<div class="file"><div class="file-head">rule.py</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line"><span class="c"># ruleid: find-eval</span></span><span class="line">eval(expression)</span></code></pre></div>
+<div class="file console"><div class="file-head">Command and result</div><button class="copy" type="button" data-copy="opengrep test . 2&gt;/dev/null; echo &quot;exit status: $?&quot;
+">copy</button><pre class="out"><code><span class="p">$ </span><span class="cmd">opengrep test . 2&gt;/dev/null; echo <span class="s">&quot;exit status: $?&quot;</span></span>
+No unit tests found. See https://semgrep.dev/docs/writing-rules/testing-rules
+No tests for fixes found.
+--------------------------------------------------------------------------------
+The following config files produced errors:
+	rule.yaml: invalid YAML, rule.yaml:7:4: duplicate key &quot;duplicate key &#x27;severity&#x27; in dictionary&quot;
 exit status: 1</code></pre></div>
     </main>
   </div>

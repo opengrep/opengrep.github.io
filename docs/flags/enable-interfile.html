@@ -91,6 +91,7 @@
 <li><a href="max-memory.html">--max-memory</a></li>
 <li><a href="max-target-bytes.html">--max-target-bytes</a></li>
 <li><a href="no-progress-bar.html">--no-progress-bar</a></li>
+<li><a href="no-taint-liveness.html">--no-taint-liveness</a></li>
 <li><a href="opengrep-ignore-pattern.html">--opengrep-ignore-pattern</a></li>
 <li><a href="optimizations.html">--optimizations</a></li>
 <li><a href="output.html">--output</a></li>
@@ -257,7 +258,7 @@
 <h1><code>--enable-interfile</code></h1>
 <dl class="facts">
 <div><dt>Accepted by</dt><dd><a href="../commands/scan.html"><code>opengrep scan</code></a>, <a href="../commands/ci.html"><code>opengrep ci</code></a>, <a href="../commands/test.html"><code>opengrep test</code></a></dd></div>
-<div><dt>See also</dt><dd><a href="../rule-options/taint_interfile.html"><code>taint_interfile</code></a>, <a href="interfile-depth.html"><code>--interfile-depth</code></a>, <a href="interfile-timeout.html"><code>--interfile-timeout</code></a>, <a href="interfile-dedup-by.html"><code>--interfile-dedup-by</code></a>, <a href="taint-intrafile.html"><code>--taint-intrafile</code></a>, <a href="disable-intrafile.html"><code>--disable-intrafile</code></a>, <a href="../rule-syntax/taint-mode.html"><code>mode: taint</code></a></dd></div>
+<div><dt>See also</dt><dd><a href="../rule-options/taint_interfile.html"><code>taint_interfile</code></a>, <a href="interfile-depth.html"><code>--interfile-depth</code></a>, <a href="interfile-timeout.html"><code>--interfile-timeout</code></a>, <a href="interfile-dedup-by.html"><code>--interfile-dedup-by</code></a>, <a href="taint-intrafile.html"><code>--taint-intrafile</code></a>, <a href="disable-intrafile.html"><code>--disable-intrafile</code></a>, <a href="no-taint-liveness.html"><code>--no-taint-liveness</code></a>, <a href="../rule-syntax/taint-mode.html"><code>mode: taint</code></a></dd></div>
 </dl>
 <p>Enables cross-file taint analysis. The analysis applies only to the <a href="../rule-syntax/taint-mode.html">taint rules</a> whose options set <a href="../rule-options/taint_interfile.html"><code>taint_interfile: true</code></a> (or its alias <code>interfile: true</code>). A rule runs across files only when both the flag and the option are present:</p>
 <div class="table-wrap"><table>
@@ -268,7 +269,7 @@
 </tbody>
 </table></div>
 <p>Without the flag, a rule that sets the option is analyzed file by file and function by function. Calls to functions in the same file are followed only when <a href="taint-intrafile.html"><code>--taint-intrafile</code></a> or the option <a href="../rule-options/taint_intrafile.html"><code>taint_intrafile</code></a> asks for it.</p>
-<p>With the flag, Opengrep builds a call graph of the project. A file that holds sources but no sinks, or sinks but no sources, is analyzed together with the files it is connected to in the graph, following call chains up to <a href="interfile-depth.html"><code>--interfile-depth</code></a> calls long. Calls within a file are followed as well, as with <code>--taint-intrafile</code>. A finding is reported in the file that holds the sink, with a <code>from:</code> line naming the file and line of the source.</p>
+<p>With the flag, Opengrep builds a call graph of the project. A file that holds sources but no sinks, or sinks but no sources, is analyzed together with the files it is connected to in the graph, following call chains up to <a href="interfile-depth.html"><code>--interfile-depth</code></a> calls long. Calls within a file are followed as well, as with <code>--taint-intrafile</code>. A finding is reported in the file that holds the sink, with a <code>from:</code> line naming the file and line of the source. In the languages outside the fully supported list of <code>--taint-intrafile</code>, the analysis runs too, with the same warning that the results may be incomplete.</p>
 <p>The cross-file analysis parses every file of the project to build the graph, so it costs more than a file-by-file scan. <a href="interfile-timeout.html"><code>--interfile-timeout</code></a> limits the time a rule may spend on it, and <a href="disable-intrafile.html"><code>--disable-intrafile</code></a> turns it off along with the analysis within files.</p>
 <h2 id="examples"><a class="hash" href="#examples" aria-hidden="true" tabindex="-1">##</a> Examples</h2>
 <h3 id="taint-that-crosses-a-file-boundary"><a class="hash" href="#taint-that-crosses-a-file-boundary" aria-hidden="true" tabindex="-1">###</a> Taint that crosses a file boundary</h3>
@@ -298,6 +299,21 @@ util.py
 ">copy</button><pre class="out"><code><span class="p">$ </span><span class="cmd">opengrep test --enable-interfile .</span>
 1/1: ✓ All tests passed
 No tests for fixes found.</code></pre></div>
+<h3 id="taint-across-shell-scripts"><a class="hash" href="#taint-across-shell-scripts" aria-hidden="true" tabindex="-1">###</a> Taint across shell scripts</h3>
+<div class="file"><div class="file-head">rule.yaml</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line"><span class="k">rules</span>:</span><span class="line">  - <span class="k">id</span>: download-to-eval</span><span class="line">    <span class="k">mode</span>: taint</span><span class="line">    <span class="k">options</span>:</span><span class="line">      <span class="k">taint_interfile</span>: true</span><span class="line">    <span class="k">pattern-sources</span>:</span><span class="line">      - <span class="k">pattern</span>: curl <span class="mv">...</span></span><span class="line">    <span class="k">pattern-sinks</span>:</span><span class="line">      - <span class="k">pattern</span>: eval <span class="mv">...</span></span><span class="line">    <span class="k">message</span>: downloaded data reaches eval</span><span class="line">    <span class="k">languages</span>: [bash]</span><span class="line">    <span class="k">severity</span>: ERROR</span></code></pre></div>
+<div class="file"><div class="file-head">lib.sh</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line">run() {</span><span class="line">  eval <span class="s">&quot;$1&quot;</span></span><span class="line">}</span></code></pre></div>
+<div class="file"><div class="file-head">install.sh</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line">source ./lib.sh</span><span class="line"></span><span class="line">script=$(curl -s https://example.com/setup.sh)</span><span class="line">run <span class="s">&quot;$script&quot;</span></span></code></pre></div>
+<div class="file console"><div class="file-head">Command and result</div><button class="copy" type="button" data-copy="opengrep scan -q --enable-interfile --config rule.yaml .
+">copy</button><pre class="out"><code><span class="p">$ </span><span class="cmd">opengrep scan -q --enable-interfile --config rule.yaml .</span>
+lib.sh
+
+  <span class="err">error</span>  <span class="rule">download-to-eval</span>
+  downloaded data reaches eval
+
+<span class="n">     2:</span><span class="b"> eval &quot;$1&quot;</span>
+
+  from: install.sh
+<span class="n">     3:</span><span class="b"> curl -s https://example.com/setup.sh</span></code></pre></div>
     </main>
   </div>
 

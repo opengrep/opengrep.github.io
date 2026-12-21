@@ -91,6 +91,7 @@
 <li><a href="../flags/max-memory.html">--max-memory</a></li>
 <li><a href="../flags/max-target-bytes.html">--max-target-bytes</a></li>
 <li><a href="../flags/no-progress-bar.html">--no-progress-bar</a></li>
+<li><a href="../flags/no-taint-liveness.html">--no-taint-liveness</a></li>
 <li><a href="../flags/opengrep-ignore-pattern.html">--opengrep-ignore-pattern</a></li>
 <li><a href="../flags/optimizations.html">--optimizations</a></li>
 <li><a href="../flags/output.html">--output</a></li>
@@ -258,8 +259,9 @@
 <dl class="facts">
 <div><dt>See also</dt><dd><a href="../flags/config.html"><code>--config</code></a>, <a href="../commands/validate.html"><code>opengrep validate</code></a>, <a href="id.html"><code>id</code></a>, <a href="message.html"><code>message</code></a>, <a href="min-version.html"><code>min-version</code></a></dd></div>
 </dl>
-<p>A rule file is a YAML mapping with a single key, <code>rules</code>, whose value is a list. Each entry of the list is a rule with its own <code>id</code>, <code>message</code>, <code>severity</code>, <code>languages</code> and patterns, so one file can hold any number of rules, for any number of languages.</p>
-<p>The file is rejected when <code>rules</code> is missing (<code>missing rules entry as top-level key</code>), when its value is not a list (<code class="long">expected a list of rules following rules:</code>), or when the mapping has another key next to <code>rules</code>.</p>
+<p>A rule file is a YAML mapping whose key <code>rules</code> holds a list. Each entry of the list is a rule with its own <code>id</code>, <code>message</code>, <code>severity</code>, <code>languages</code> and patterns, so one file can hold any number of rules, for any number of languages.</p>
+<p>Other top-level keys are accepted and ignored, so a file can carry its own metadata, such as a version, or a node that several rules share. YAML anchors and aliases work anywhere in the file: an alias stands for the node of its anchor.</p>
+<p>The file is rejected when <code>rules</code> is missing (<code>missing rules entry as top-level key</code>), when its value is not a list (<code class="long">expected a list of rules following rules:</code>), when a top-level key appears twice (<code>duplicate key &#x27;&lt;key&gt;&#x27; in dictionary</code>), or when the aliases expand the file to more than 100 times its size as written, or by more than 5,000,000 (<code class="long">the expansion of the YAML aliases is too large</code>). Scalars count by their length in bytes, mappings and sequences count as 1.</p>
 <h2 id="examples"><a class="hash" href="#examples" aria-hidden="true" tabindex="-1">##</a> Examples</h2>
 <h3 id="two-rules-in-one-file"><a class="hash" href="#two-rules-in-one-file" aria-hidden="true" tabindex="-1">###</a> Two rules in one file</h3>
 <div class="file"><div class="file-head">rules.yaml</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line"><span class="k">rules</span>:</span><span class="line">  - <span class="k">id</span>: find-eval</span><span class="line">    <span class="k">pattern</span>: eval(<span class="mv">...</span>)</span><span class="line">    <span class="k">message</span>: found eval</span><span class="line">    <span class="k">languages</span>: [python]</span><span class="line">    <span class="k">severity</span>: WARNING</span><span class="line">  - <span class="k">id</span>: find-exec</span><span class="line">    <span class="k">pattern</span>: exec(<span class="mv">...</span>)</span><span class="line">    <span class="k">message</span>: found exec</span><span class="line">    <span class="k">languages</span>: [python]</span><span class="line">    <span class="k">severity</span>: ERROR</span></code></pre></div>
@@ -268,13 +270,38 @@
 ">copy</button><pre class="out"><code><span class="p">$ </span><span class="cmd">opengrep test .</span>
 2/2: ✓ All tests passed
 No tests for fixes found.</code></pre></div>
-<h3 id="a-key-next-to-rules"><a class="hash" href="#a-key-next-to-rules" aria-hidden="true" tabindex="-1">###</a> A key next to <code>rules</code></h3>
-<div class="file"><div class="file-head">rule.yaml</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line"><span class="k">rules</span>:</span><span class="line">  - <span class="k">id</span>: find-eval</span><span class="line">    <span class="k">pattern</span>: eval(<span class="mv">...</span>)</span><span class="line">    <span class="k">message</span>: found eval</span><span class="line">    <span class="k">languages</span>: [python]</span><span class="line">    <span class="k">severity</span>: WARNING</span><span class="line"><span class="k">version</span>: 2</span></code></pre></div>
+<h3 id="sources-shared-through-a-top-level-key"><a class="hash" href="#sources-shared-through-a-top-level-key" aria-hidden="true" tabindex="-1">###</a> Sources shared through a top-level key</h3>
+<div class="file"><div class="file-head">rules.yaml</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line"><span class="k">version</span>: 2</span><span class="line"><span class="k">user-input</span>: &amp;user-input</span><span class="line">  - <span class="k">pattern</span>: request.args.get(<span class="mv">...</span>)</span><span class="line"><span class="k">rules</span>:</span><span class="line">  - <span class="k">id</span>: input-to-eval</span><span class="line">    <span class="k">mode</span>: taint</span><span class="line">    <span class="k">pattern-sources</span>: *user-input</span><span class="line">    <span class="k">pattern-sinks</span>:</span><span class="line">      - <span class="k">pattern</span>: eval(<span class="mv">...</span>)</span><span class="line">    <span class="k">message</span>: request input reaches eval</span><span class="line">    <span class="k">languages</span>: [python]</span><span class="line">    <span class="k">severity</span>: ERROR</span><span class="line">  - <span class="k">id</span>: input-to-system</span><span class="line">    <span class="k">mode</span>: taint</span><span class="line">    <span class="k">pattern-sources</span>: *user-input</span><span class="line">    <span class="k">pattern-sinks</span>:</span><span class="line">      - <span class="k">pattern</span>: os.system(<span class="mv">...</span>)</span><span class="line">    <span class="k">message</span>: request input reaches os.system</span><span class="line">    <span class="k">languages</span>: [python]</span><span class="line">    <span class="k">severity</span>: ERROR</span></code></pre></div>
+<div class="file"><div class="file-head">app.py</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line"><span class="k">import</span> os</span><span class="line"><span class="k">from</span> flask <span class="k">import</span> request</span><span class="line"></span><span class="line"><span class="k">def</span> calc():</span><span class="line">    <span class="k">return</span> eval(request.args.get(<span class="s">&quot;expr&quot;</span>))</span><span class="line"></span><span class="line"><span class="k">def</span> ping():</span><span class="line">    os.system(<span class="s">&quot;ping &quot;</span> + request.args.get(<span class="s">&quot;host&quot;</span>))</span></code></pre></div>
+<div class="file console"><div class="file-head">Command and result</div><button class="copy" type="button" data-copy="opengrep scan -q --config rules.yaml app.py
+">copy</button><pre class="out"><code><span class="p">$ </span><span class="cmd">opengrep scan -q --config rules.yaml app.py</span>
+app.py
+
+  <span class="err">error</span>  <span class="rule">input-to-eval</span>
+  request input reaches eval
+
+<span class="n">     5:</span><span class="b"> return eval(request.args.get(&quot;expr&quot;))</span>
+
+  <span class="err">error</span>  <span class="rule">input-to-system</span>
+  request input reaches os.system
+
+<span class="n">     8:</span><span class="b"> os.system(&quot;ping &quot; + request.args.get(&quot;host&quot;))</span></code></pre></div>
+<h3 id="a-duplicate-top-level-key"><a class="hash" href="#a-duplicate-top-level-key" aria-hidden="true" tabindex="-1">###</a> A duplicate top-level key</h3>
+<div class="file"><div class="file-head">rule.yaml</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line"><span class="k">version</span>: 1</span><span class="line"><span class="k">rules</span>:</span><span class="line">  - <span class="k">id</span>: find-eval</span><span class="line">    <span class="k">pattern</span>: eval(<span class="mv">...</span>)</span><span class="line">    <span class="k">message</span>: found eval</span><span class="line">    <span class="k">languages</span>: [python]</span><span class="line">    <span class="k">severity</span>: WARNING</span><span class="line"><span class="k">version</span>: 2</span></code></pre></div>
 <div class="file"><div class="file-head">app.py</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line">eval(expression)</span></code></pre></div>
-<div class="file console"><div class="file-head">Command and result</div><button class="copy" type="button" data-copy="opengrep scan --config rule.yaml app.py 2&gt;&amp;1 | grep properties
+<div class="file console"><div class="file-head">Command and result</div><button class="copy" type="button" data-copy="opengrep validate rule.yaml 2&gt;&amp;1 &gt;/dev/null
 opengrep scan --config rule.yaml app.py &gt; /dev/null 2&gt;&amp;1; echo &quot;exit status: $?&quot;
-">copy</button><pre class="out"><code><span class="p">$ </span><span class="cmd">opengrep scan --config rule.yaml app.py 2&gt;&amp;1 | grep properties</span>
-         Unknown or duplicate properties found in YAML object: version
+">copy</button><pre class="out"><code><span class="p">$ </span><span class="cmd">opengrep validate rule.yaml 2&gt;&amp;1 &gt;/dev/null</span>
+warning  rule.yaml:8:1: Invalid YAML
+           --&gt; rule.yaml:8
+         7 |     severity: WARNING
+         8 | version: 2
+           | ^^^^^^^
+         duplicate key &#x27;version&#x27; in dictionary
+nothing to scan
+
+Configuration is invalid - found 1 fatal errors, 0 skippable error(s), and 0 rule(s).
+error    Please fix the above errors and try again.
 <span class="p">$ </span><span class="cmd">opengrep scan --config rule.yaml app.py &gt; /dev/null 2&gt;&amp;1; echo <span class="s">&quot;exit status: $?&quot;</span></span>
 exit status: 7</code></pre></div>
     </main>
