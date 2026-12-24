@@ -265,7 +265,8 @@
 <tbody>
 <tr><td><code>version</code></td><td>The Opengrep version, the same as <code>opengrep --version</code>.</td></tr>
 <tr><td><code>supported-languages</code></td><td>The language names accepted by the <code>languages</code> of a rule and by <code>--lang</code>, aliases included.</td></tr>
-<tr><td><code>dump-*</code></td><td>Internal representations of rules, patterns and code. See <a href="../internal.html#opengrep-show-dump-commands">Internal and debugging interfaces</a>.</td></tr>
+<tr><td><code>dump-interfile-graph</code>, <code>dump-intrafile-graph</code></td><td>The call graph of a project or of a file. See <a href="#call-graphs">Call graphs</a>.</td></tr>
+<tr><td>Other <code>dump-*</code></td><td>Internal representations of rules, patterns and code. See<a href="../internal.html#opengrep-show-dump-commands">Internal and debugging interfaces</a>.</td></tr>
 </tbody>
 </table></div>
 <p>An unknown KIND is an error, and <code>opengrep show</code> exits with status 2.</p>
@@ -291,6 +292,39 @@ X.Y.Z</code></pre></div>
 <div class="file console"><div class="file-head">Command and result</div><button class="copy" type="button" data-copy="opengrep show supported-languages
 ">copy</button><pre class="out"><code><span class="p">$ </span><span class="cmd">opengrep show supported-languages</span>
 supported languages are: apex, bash, c, c#, c++, cairo, circom, clojure, cpp, crystal, csharp, dart, docker, dockerfile, elixir, ex, generic, go, golang, hack, hcl, html, java, javascript, js, json, jsonnet, julia, kotlin, kt, lisp, lua, move_on_aptos, move_on_sui, none, ocaml, php, promql, proto, proto3, protobuf, py, python, python2, python3, ql, r, regex, ruby, rust, scala, scheme, sh, sol, solidity, swift, terraform, tf, ts, typescript, vb, vue, xml, yaml</code></pre></div>
+<h2 id="call-graphs"><a class="hash" href="#call-graphs" aria-hidden="true" tabindex="-1">##</a> Call graphs</h2>
+<div class="file"><pre class="snip"><code>opengrep show dump-interfile-graph LANG PROJECT_ROOT [--format FORMAT] [--output PATH] [--include PATH]... [--exclude PATH]...
+opengrep show dump-intrafile-graph [LANG] FILE [--format FORMAT] [--output PATH]</code></pre></div>
+<p><code>dump-interfile-graph</code> builds the call graph of the files of a project in one language, and <code>dump-intrafile-graph</code> the call graph of one file.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Option</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>--format FORMAT</code></td><td><code>dot</code> (Graphviz), <code>graphml</code>, <code>networkx</code> (node-link JSON) or <code>csv</code>. Without it, <code>dump-interfile-graph</code> prints a plain text listing and <code>dump-intrafile-graph</code> prints <code>dot</code>.</td></tr>
+<tr><td><code>--output PATH</code>, <code>-o PATH</code></td><td>Write the graph to a file instead of the standard output. For <code>csv</code> it is required, and PATH is an existing directory, in which <code>nodes.csv</code> and <code>edges.csv</code> are written.</td></tr>
+<tr><td><code>--include PATH</code></td><td>Index only the files under PATH, a path under the project root. Repeatable; <code>dump-interfile-graph</code> only.</td></tr>
+<tr><td><code>--exclude PATH</code></td><td>Index no file under PATH, a path under the project root. Repeatable; <code>dump-interfile-graph</code> only.</td></tr>
+</tbody>
+</table></div>
+<div class="file console"><div class="file-head">Commands</div><button class="copy" type="button" data-copy="opengrep show dump-interfile-graph python . --format graphml --output callgraph.graphml
+mkdir out
+opengrep show dump-interfile-graph php . --exclude vendor --exclude tests --format csv --output out/
+">copy</button><pre class="out"><code><span class="p">$ </span><span class="cmd">opengrep show dump-interfile-graph python . --format graphml --output callgraph.graphml</span>
+<span class="p">$ </span><span class="cmd">mkdir out</span>
+<span class="p">$ </span><span class="cmd">opengrep show dump-interfile-graph php . --exclude vendor --exclude tests --format csv --output out/</span></code></pre></div>
+<p>Each function is a node, with the file, line, column and byte offset of its definition. Lines count from 1, columns and byte offsets from 0. The export of <code>dump-interfile-graph</code> also has nodes for modules, classes, imported modules outside the project (<code>external</code>) and the callees of calls that the graph does not resolve (<code>unresolved</code>).</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Edge kind</th><th>From, to</th></tr></thead>
+<tbody>
+<tr><td><code>call</code></td><td>A caller to its callee, with the position of the call.</td></tr>
+<tr><td><code>dispatch</code></td><td>A method to an implementation of it.</td></tr>
+<tr><td><code>contains</code></td><td>A module, class or function to a definition directly inside it.</td></tr>
+<tr><td><code>inherits</code></td><td>A class to a direct parent.</td></tr>
+<tr><td><code>superclass_constraint</code></td><td>A Dart mixin to a class of its <code>on</code> clause.</td></tr>
+<tr><td><code>imports</code></td><td>A module to the module, class or function it imports, or to an <code>external</code> node.</td></tr>
+<tr><td><code>unresolved_call</code></td><td>A function to an <code>unresolved</code> node, with the position of the call.</td></tr>
+</tbody>
+</table></div>
+<p>A file that cannot be parsed is left out of the graph, with a warning. The <a href="https://github.com/opengrep/opengrep/blob/main/docs/interfile/05-cli-and-tools.md#exporting-the-call-graph---format-and---output">interfile documentation</a> describes the formats in full, the tools that read them and the known limits of the export.</p>
     </main>
   </div>
 
