@@ -265,18 +265,51 @@
 <tbody>
 <tr><td><code>version</code></td><td>The Opengrep version, the same as <code>opengrep --version</code>.</td></tr>
 <tr><td><code>supported-languages</code></td><td>The language names accepted by the <code>languages</code> of a rule and by <code>--lang</code>, aliases included.</td></tr>
-<tr><td><code>dump-*</code></td><td>Internal representations of rules, patterns and code. See <a href="../internal.html#opengrep-show-dump-commands">Internal and debugging interfaces</a>.</td></tr>
+<tr><td><code>dump-interfile-graph</code>, <code>dump-intrafile-graph</code></td><td>The call graph of a project or of a file. See <a href="show.html#call-graphs">Call graphs</a>.</td></tr>
+<tr><td>Other <code>dump-*</code></td><td>Internal representations of rules, patterns and code. See <a href="../internal.html#opengrep-show-dump-commands">Internal and debugging interfaces</a>.</td></tr>
 </tbody>
 </table></div>
 <p>An unknown KIND is an error, and <code>opengrep show</code> exits with status 2.</p>
+<h2 id="call-graphs"><a class="hash" href="#call-graphs" aria-hidden="true" tabindex="-1">##</a> Call graphs</h2>
+<div class="file"><pre class="snip"><code>opengrep show dump-interfile-graph LANG PROJECT_ROOT [--format FORMAT] [--output PATH] [--include PATH]... [--exclude PATH]...
+opengrep show dump-intrafile-graph [LANG] FILE [--format FORMAT] [--output PATH]</code></pre></div>
+<p><code>dump-interfile-graph</code> builds the call graph of the files of a project in one language, the graph that <a href="../flags/enable-interfile.html"><code>--enable-interfile</code></a> follows. <code>dump-intrafile-graph</code> builds the call graph of one file, and takes the language from the file name when LANG is left out.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Option</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>--format FORMAT</code></td><td><code>dot</code> (Graphviz), <code>graphml</code>, <code>networkx</code> (node-link JSON) or <code>csv</code>. Without it, <code>dump-interfile-graph</code> prints a plain text listing and <code>dump-intrafile-graph</code> prints <code>dot</code>.</td></tr>
+<tr><td><code>--output PATH</code>, <code>-o PATH</code></td><td>Write the graph to a file instead of standard output. For <code>csv</code> it is required, and PATH is an existing directory, in which <code>nodes.csv</code> and <code>edges.csv</code> are written.</td></tr>
+<tr><td><code>--include PATH</code></td><td>Index only the files under PATH, a path under the project root. Repeatable; <code>dump-interfile-graph</code> only.</td></tr>
+<tr><td><code>--exclude PATH</code></td><td>Index no file under PATH, a path under the project root. Repeatable; <code>dump-interfile-graph</code> only.</td></tr>
+</tbody>
+</table></div>
+<p>The four options are accepted only with these two kinds; with any other KIND they are an error, with exit status 2.</p>
+<p>Each function is a node, with the file, line, column and byte offset of its definition. Lines count from 1, columns and byte offsets from 0. The kind of a function node is <code>function</code> or <code>method</code>. The export of <code>dump-interfile-graph</code> also has nodes for modules, for classes (<code>class</code>, <code>interface</code>, <code>trait</code> or <code>object</code>), for imported modules outside the project (<code>external</code>), and for the callees of calls that the graph does not resolve (<code>unresolved</code>).</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Edge kind</th><th>From, to</th></tr></thead>
+<tbody>
+<tr><td><code>call</code></td><td>A caller to its callee, with the position of the call.</td></tr>
+<tr><td><code>dispatch</code></td><td>A method to an implementation of it.</td></tr>
+<tr><td><code>contains</code></td><td>A module, class or function to a definition directly inside it.</td></tr>
+<tr><td><code>inherits</code></td><td>A class to a direct parent.</td></tr>
+<tr><td><code>superclass_constraint</code></td><td>A Dart mixin to a class of its <code>on</code> clause.</td></tr>
+<tr><td><code>imports</code></td><td>A module to the module, class or function it imports, or to an <code>external</code> node.</td></tr>
+<tr><td><code>unresolved_call</code></td><td>A function to an <code>unresolved</code> node, with the position of the call.</td></tr>
+</tbody>
+</table></div>
+<p>A file that cannot be parsed is left out of the graph, with a warning. The <a href="https://github.com/opengrep/opengrep/blob/main/docs/interfile/05-cli-and-tools.md#exporting-the-call-graph---format-and---output">interfile documentation</a> describes the formats in full, the tools that read them and the known limits of the export.</p>
 <h2 id="flags"><a class="hash" href="#flags" aria-hidden="true" tabindex="-1">##</a> Flags</h2>
 <div class="table-wrap"><table>
 <thead><tr><th>Flag</th><th>Summary</th></tr></thead>
 <tbody>
 <tr><td><a href="../flags/debug.html"><code>--debug</code></a></td><td>Log the messages of --verbose and the diagnostics of the engine.</td></tr>
 <tr><td><code>--develop</code></td><td>Listed in <a href="../internal.html#flags">Internal and debugging interfaces</a>.</td></tr>
+<tr><td><code>--exclude</code></td><td>Described in <a href="show.html#call-graphs">Call graphs</a>.</td></tr>
+<tr><td><code>--format</code></td><td>Described in <a href="show.html#call-graphs">Call graphs</a>.</td></tr>
 <tr><td><a href="../flags/html.html"><code>--html</code></a></td><td>Print the output of opengrep show as an HTML page.</td></tr>
+<tr><td><code>--include</code></td><td>Described in <a href="show.html#call-graphs">Call graphs</a>.</td></tr>
 <tr><td><a href="../flags/json.html"><code>--json</code></a></td><td>Print the findings as a JSON document.</td></tr>
+<tr><td><code>--output</code></td><td>Described in <a href="show.html#call-graphs">Call graphs</a>.</td></tr>
 <tr><td><code>--profile</code></td><td>Listed in <a href="../internal.html#flags">Internal and debugging interfaces</a>.</td></tr>
 <tr><td><a href="../flags/quiet.html"><code>--quiet</code></a></td><td>Print only the findings, and nothing on standard error.</td></tr>
 <tr><td><a href="../flags/verbose.html"><code>--verbose</code></a></td><td>Log the progress of the run, at the info level.</td></tr>
@@ -291,6 +324,55 @@ X.Y.Z</code></pre></div>
 <div class="file console"><div class="file-head">Command and result</div><button class="copy" type="button" data-copy="opengrep show supported-languages
 ">copy</button><pre class="out"><code><span class="p">$ </span><span class="cmd">opengrep show supported-languages</span>
 supported languages are: apex, bash, c, c#, c++, cairo, circom, clojure, cpp, crystal, csharp, dart, docker, dockerfile, elixir, ex, generic, go, golang, hack, hcl, html, java, javascript, js, json, jsonnet, julia, kotlin, kt, lisp, lua, move_on_aptos, move_on_sui, none, ocaml, php, promql, proto, proto3, protobuf, py, python, python2, python3, ql, r, regex, ruby, rust, scala, scheme, sh, sol, solidity, swift, terraform, tf, ts, typescript, vb, vue, xml, yaml</code></pre></div>
+<h3 id="the-call-graph-of-a-file"><a class="hash" href="#the-call-graph-of-a-file" aria-hidden="true" tabindex="-1">###</a> The call graph of a file</h3>
+<div class="file"><div class="file-head">app.py</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line"><span class="k">import</span> subprocess</span><span class="line"></span><span class="line"><span class="k">def</span> run(cmd):</span><span class="line">    subprocess.call(cmd, shell=<span class="s">True</span>)</span><span class="line"></span><span class="line"><span class="k">def</span> handler(request):</span><span class="line">    run(request.args[<span class="s">&quot;cmd&quot;</span>])</span></code></pre></div>
+<div class="file console"><div class="file-head">Command and result</div><button class="copy" type="button" data-copy="opengrep show dump-intrafile-graph app.py
+">copy</button><pre class="out"><code><span class="p">$ </span><span class="cmd">opengrep show dump-intrafile-graph app.py</span>
+digraph call_graph {
+  n0 [kind=&quot;function&quot;, name=&quot;&lt;top_level&gt;&quot;, file=&quot;app.py&quot;, line=1, col=0, byte=0, label=&quot;&lt;top_level&gt;&quot;];
+  n1 [kind=&quot;function&quot;, name=&quot;handler&quot;, file=&quot;app.py&quot;, line=6, col=4, byte=75, label=&quot;handler&quot;];
+  n2 [kind=&quot;function&quot;, name=&quot;run&quot;, file=&quot;app.py&quot;, line=3, col=4, byte=23, label=&quot;run&quot;];
+  n1 -&gt; n2 [kind=&quot;call&quot;, file=&quot;app.py&quot;, line=7, col=4, byte=97];
+}</code></pre></div>
+<h3 id="the-call-graph-of-a-project-without-vendored-code"><a class="hash" href="#the-call-graph-of-a-project-without-vendored-code" aria-hidden="true" tabindex="-1">###</a> The call graph of a project, without vendored code</h3>
+<div class="file"><div class="file-head">main.py</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line"><span class="k">from</span> lib.util <span class="k">import</span> shell</span><span class="line"></span><span class="line"><span class="k">def</span> handler(request):</span><span class="line">    shell(request.args[<span class="s">&quot;cmd&quot;</span>])</span></code></pre></div>
+<div class="file"><div class="file-head">lib/util.py</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line"><span class="k">import</span> os</span><span class="line"></span><span class="line"><span class="k">def</span> shell(cmd):</span><span class="line">    os.system(cmd)</span></code></pre></div>
+<div class="file"><div class="file-head">vendor/six.py</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line"><span class="k">def</span> exec_(code):</span><span class="line">    exec(code)</span></code></pre></div>
+<div class="file console"><div class="file-head">Command and result</div><button class="copy" type="button" data-copy="opengrep show dump-interfile-graph python . --exclude vendor --format dot
+">copy</button><pre class="out"><code><span class="p">$ </span><span class="cmd">opengrep show dump-interfile-graph python . --exclude vendor --format dot</span>
+digraph call_graph {
+  n0 [kind=&quot;function&quot;, name=&quot;&lt;top_level&gt;&quot;, file=&quot;lib/util.py&quot;, line=1, col=0, byte=0, label=&quot;&lt;top_level&gt;&quot;];
+  n1 [kind=&quot;function&quot;, name=&quot;&lt;top_level&gt;&quot;, file=&quot;main.py&quot;, line=1, col=0, byte=0, label=&quot;&lt;top_level&gt;&quot;];
+  n2 [kind=&quot;function&quot;, name=&quot;handler&quot;, file=&quot;main.py&quot;, line=3, col=4, byte=32, label=&quot;handler&quot;];
+  n3 [kind=&quot;function&quot;, name=&quot;shell&quot;, file=&quot;lib/util.py&quot;, line=3, col=4, byte=15, label=&quot;shell&quot;];
+  n4 [kind=&quot;module&quot;, name=&quot;lib.util&quot;, file=&quot;lib/util.py&quot;, label=&quot;lib.util&quot;];
+  n5 [kind=&quot;module&quot;, name=&quot;main&quot;, file=&quot;main.py&quot;, label=&quot;main&quot;];
+  n6 [kind=&quot;external&quot;, name=&quot;os&quot;, label=&quot;os&quot;];
+  n7 [kind=&quot;unresolved&quot;, name=&quot;os.system&quot;, label=&quot;os.system&quot;];
+  n2 -&gt; n3 [kind=&quot;call&quot;, file=&quot;main.py&quot;, line=4, col=4, byte=54];
+  n3 -&gt; n7 [kind=&quot;unresolved_call&quot;, file=&quot;lib/util.py&quot;, line=4, col=7, byte=34];
+  n4 -&gt; n0 [kind=&quot;contains&quot;];
+  n4 -&gt; n3 [kind=&quot;contains&quot;];
+  n4 -&gt; n6 [kind=&quot;imports&quot;, file=&quot;lib/util.py&quot;, line=1, col=0, byte=0];
+  n5 -&gt; n1 [kind=&quot;contains&quot;];
+  n5 -&gt; n2 [kind=&quot;contains&quot;];
+  n5 -&gt; n3 [kind=&quot;imports&quot;, file=&quot;main.py&quot;, line=1, col=0, byte=0];
+}</code></pre></div>
+<h3 id="csv-files"><a class="hash" href="#csv-files" aria-hidden="true" tabindex="-1">###</a> CSV files</h3>
+<div class="file"><div class="file-head">app.py</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line"><span class="k">import</span> subprocess</span><span class="line"></span><span class="line"><span class="k">def</span> run(cmd):</span><span class="line">    subprocess.call(cmd, shell=<span class="s">True</span>)</span><span class="line"></span><span class="line"><span class="k">def</span> handler(request):</span><span class="line">    run(request.args[<span class="s">&quot;cmd&quot;</span>])</span></code></pre></div>
+<div class="file console"><div class="file-head">Command and result</div><button class="copy" type="button" data-copy="mkdir graph &amp;&amp; opengrep show dump-intrafile-graph app.py --format csv --output graph &amp;&amp; cat graph/nodes.csv graph/edges.csv
+">copy</button><pre class="out"><code><span class="p">$ </span><span class="cmd">mkdir graph &amp;&amp; opengrep show dump-intrafile-graph app.py --format csv --output graph &amp;&amp; cat graph/nodes.csv graph/edges.csv</span>
+id,kind,name,file,line,col,byte
+0,function,&lt;top_level&gt;,app.py,1,0,0
+1,function,handler,app.py,6,4,75
+2,function,run,app.py,3,4,23
+source,target,kind,file,line,col,byte
+1,2,call,app.py,7,4,97</code></pre></div>
+<h3 id="--format-needs-a-call-graph"><a class="hash" href="#--format-needs-a-call-graph" aria-hidden="true" tabindex="-1">###</a> <code>--format</code> needs a call graph</h3>
+<div class="file console"><div class="file-head">Command and result</div><button class="copy" type="button" data-copy="opengrep show version --format dot 2&gt;&amp;1; echo &quot;exit status: $?&quot;
+">copy</button><pre class="out"><code><span class="p">$ </span><span class="cmd">opengrep show version --format dot 2&gt;&amp;1; echo <span class="s">&quot;exit status: $?&quot;</span></span>
+[00.00][ERROR]: --format, --output, --include and --exclude apply to dump-intrafile-graph and dump-interfile-graph only
+exit status: 2</code></pre></div>
     </main>
   </div>
 
