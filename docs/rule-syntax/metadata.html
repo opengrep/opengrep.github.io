@@ -272,8 +272,19 @@
 <tr><td><code>source</code></td><td>a URL</td><td>SARIF: the <code>helpUri</code> of the rule, also listed under <em>References</em>. GitLab SAST: the URL of the identifier.</td></tr>
 <tr><td><code>shortDescription</code></td><td>a string</td><td>SARIF: the short description of the rule, <code>Opengrep Finding: &lt;id&gt;</code> by default.</td></tr>
 <tr><td><code>help</code></td><td>a string</td><td>SARIF: the help text of the rule, the <a href="message.html"><code>message</code></a> by default.</td></tr>
-<tr><td><code>security-severity</code></td><td>a number</td><td>SARIF: the <code>security-severity</code> property of the rule.</td></tr>
+<tr><td><code>category</code></td><td>a string</td><td>SARIF: <code>security</code>, in any case, marks a security rule: it gets the tag <code>security</code>, and a <code>security-severity</code> derived from its <a href="severity.html"><code>severity</code></a> when the metadata has none.</td></tr>
+<tr><td><code>security-severity</code></td><td>a number or a string</td><td>SARIF: the <code>security-severity</code> property of the rule, as a string. GitHub code scanning reads it as the severity of a security alert.</td></tr>
 <tr><td><code>shortlink</code></td><td>a URL</td><td>The <code>legacy</code> <a href="../flags/skin.html">skin</a> of the text output prints it below the message, as <code>Details:</code>.</td></tr>
+</tbody>
+</table></div>
+<p>The <code>security-severity</code> of a security rule without one in its metadata:</p>
+<div class="table-wrap"><table>
+<thead><tr><th><code>severity</code></th><th><code>security-severity</code></th></tr></thead>
+<tbody>
+<tr><td><code>CRITICAL</code></td><td><code>9.5</code></td></tr>
+<tr><td><code>HIGH</code>, <code>ERROR</code></td><td><code>8.0</code></td></tr>
+<tr><td><code>MEDIUM</code>, <code>WARNING</code></td><td><code>6.0</code></td></tr>
+<tr><td><code>LOW</code>, <code>INFO</code></td><td><code>3.0</code></td></tr>
 </tbody>
 </table></div>
 <p>With <a href="../flags/inline-metavariables.html"><code>--inline-metavariables</code></a>, metavariables in string values of the metadata are replaced by the code they matched.</p>
@@ -416,6 +427,13 @@
   ],
   <span class="k">&quot;$schema&quot;</span>: <span class="s">&quot;https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/schemas/sarif-schema-2.1.0.json&quot;</span>
 }</code></pre></div>
+<h3 id="a-security-score-for-github-code-scanning"><a class="hash" href="#a-security-score-for-github-code-scanning" aria-hidden="true" tabindex="-1">###</a> A security score for GitHub code scanning</h3>
+<div class="file"><div class="file-head">rule.yaml</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line"><span class="k">rules</span>:</span><span class="line">  - <span class="k">id</span>: command-injection</span><span class="line">    <span class="k">pattern</span>: os.system(<span class="mv">...</span>)</span><span class="line">    <span class="k">message</span>: shell command built at run time</span><span class="line">    <span class="k">languages</span>: [python]</span><span class="line">    <span class="k">severity</span>: HIGH</span><span class="line">    <span class="k">metadata</span>:</span><span class="line">      <span class="k">category</span>: security</span><span class="line">  - <span class="k">id</span>: weak-hash</span><span class="line">    <span class="k">pattern</span>: hashlib.md5(<span class="mv">...</span>)</span><span class="line">    <span class="k">message</span>: MD5 is not collision resistant</span><span class="line">    <span class="k">languages</span>: [python]</span><span class="line">    <span class="k">severity</span>: MEDIUM</span><span class="line">    <span class="k">metadata</span>:</span><span class="line">      <span class="k">category</span>: security</span><span class="line">      <span class="k">security-severity</span>: 4.5</span></code></pre></div>
+<div class="file"><div class="file-head">app.py</div><button class="copy" type="button">copy</button><pre class="code"><code><span class="line"><span class="k">import</span> hashlib</span><span class="line"><span class="k">import</span> os</span><span class="line"></span><span class="line">os.system(<span class="s">&quot;ping &quot;</span> + host)</span><span class="line">digest = hashlib.md5(data)</span></code></pre></div>
+<div class="file console"><div class="file-head">Command and result</div><button class="copy" type="button" data-copy="opengrep scan --config rule.yaml --sarif app.py 2&gt;/dev/null | jq -c &#x27;.runs[0].tool.driver.rules[] | {id, properties}&#x27;
+">copy</button><pre class="out"><code><span class="p">$ </span><span class="cmd">opengrep scan --config rule.yaml --sarif app.py 2&gt;/dev/null | jq -c <span class="s">&#x27;.runs[0].tool.driver.rules[] | {id, properties}&#x27;</span></span>
+{<span class="k">&quot;id&quot;</span>:<span class="s">&quot;command-injection&quot;</span>,<span class="k">&quot;properties&quot;</span>:{<span class="k">&quot;precision&quot;</span>:<span class="s">&quot;very-high&quot;</span>,<span class="k">&quot;tags&quot;</span>:[<span class="s">&quot;security&quot;</span>],<span class="k">&quot;security-severity&quot;</span>:<span class="s">&quot;8.0&quot;</span>}}
+{<span class="k">&quot;id&quot;</span>:<span class="s">&quot;weak-hash&quot;</span>,<span class="k">&quot;properties&quot;</span>:{<span class="k">&quot;precision&quot;</span>:<span class="s">&quot;very-high&quot;</span>,<span class="k">&quot;tags&quot;</span>:[<span class="s">&quot;security&quot;</span>],<span class="k">&quot;security-severity&quot;</span>:<span class="s">&quot;4.5&quot;</span>}}</code></pre></div>
     </main>
   </div>
 
